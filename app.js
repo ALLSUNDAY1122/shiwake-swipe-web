@@ -30,6 +30,7 @@
   let stats = load(STORAGE_KEY, null) || migrate() || blankStats();
   let game = null;
   let audioContext = null;
+  const nativePluginCache = {};
 
   function blankStats() {
     return { questions: {}, total: 0, correct: 0, bestCombo: 0, bestScores: {}, streak: 0, lastStudyDate: null };
@@ -372,8 +373,22 @@
   function isNative() {
     try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; }
   }
+  function nativePlugin(name) {
+    if (!isNative()) return null;
+    try {
+      if (nativePluginCache[name]) return nativePluginCache[name];
+      const capacitor = window.Capacitor;
+      const existing = capacitor?.Plugins?.[name];
+      if (existing) return (nativePluginCache[name] = existing);
+      if (typeof capacitor?.isPluginAvailable === 'function' && !capacitor.isPluginAvailable(name)) return null;
+      if (typeof capacitor?.registerPlugin === 'function') {
+        return (nativePluginCache[name] = capacitor.registerPlugin(name));
+      }
+    } catch { /* 未登録・非対応のプラグインは利用しない */ }
+    return null;
+  }
   function localNotifications() {
-    try { return window.Capacitor?.Plugins?.LocalNotifications || null; } catch { return null; }
+    return nativePlugin('LocalNotifications');
   }
   async function ensureNotificationPermission() {
     const plugin = localNotifications();
@@ -506,14 +521,14 @@
     if (!settings.haptics) return;
     // iOSはnavigator.vibrate()に非対応のため、Capacitorのネイティブアプリとして動いている時は
     // Haptics プラグイン（Taptic Engine）を使う。Web版（PWA）では従来通りVibration APIにフォールバック。
-    try {
-      if (window.Capacitor?.isNativePlatform?.()) {
-        const Haptics = window.Capacitor.Plugins?.Haptics;
-        if (correct) Haptics?.impact({ style: 'LIGHT' });
-        else Haptics?.notification({ type: 'ERROR' });
-        return;
-      }
-    } catch { /* プラグイン未登録などは無視してWebフォールバックへ */ }
+    const haptics = nativePlugin('Haptics');
+    if (haptics) {
+      const feedback = correct
+        ? haptics.impact({ style: 'LIGHT' })
+        : haptics.notification({ type: 'ERROR' });
+      Promise.resolve(feedback).catch(() => {});
+      return;
+    }
     try { navigator.vibrate?.(correct ? 12 : [0, 40, 60, 40]); } catch { /* 非対応端末では何もしない */ }
   }
 
@@ -577,7 +592,7 @@
   // Web版（PWA）にはApp内課金が存在しないため、2級はiOSアプリでのみ解放できる。
   // ここで無料公開してしまうと iOSでの購入が意味をなさなくなるため、Web版でも同じくロックする。
   function purchasesPlugin() {
-    try { return window.Capacitor?.Plugins?.Purchases || null; } catch { return null; }
+    return nativePlugin('NativePurchases');
   }
   function updateLockUI() {
     document.querySelectorAll('.grade-button').forEach(b => {
@@ -599,16 +614,24 @@
     const plugin = purchasesPlugin();
     if (!plugin || !isNative()) return;
     try {
-      const res = await plugin.getProductDetails({ productIdentifier: UNLOCK_PRODUCT_ID });
-      if (res?.data?.price) els.unlockPrice.textContent = res.data.price;
+      const res = await plugin.getProduct({
+        productIdentifier: UNLOCK_PRODUCT_ID,
+        productType: 'inapp',
+      });
+      if (res?.product?.priceString) els.unlockPrice.textContent = res.product.priceString;
     } catch { /* ストア接続前などは既定表示のままにする */ }
   }
   async function checkEntitlements() {
     const plugin = purchasesPlugin();
     if (!plugin || !isNative()) return;
     try {
-      const res = await plugin.getCurrentEntitlements();
-      const owned = res?.data?.some(t => t.productIdentifier === UNLOCK_PRODUCT_ID);
+      const res = await plugin.getPurchases({
+        productType: 'inapp',
+        onlyCurrentEntitlements: true,
+      });
+      const owned = res?.purchases?.some(t =>
+        t.productIdentifier === UNLOCK_PRODUCT_ID && !t.revocationDate
+      );
       if (owned && !settings.unlocked) { settings.unlocked = true; save(); }
       updateLockUI();
     } catch { /* 通信不可時は既存のローカル状態のまま */ }
@@ -622,18 +645,22 @@
     els.purchaseButton.disabled = true;
     els.unlockNote.textContent = '購入処理中…';
     try {
-      const res = await plugin.purchaseProduct({ productIdentifier: UNLOCK_PRODUCT_ID });
-      if (res.responseCode === 0) {
+      const transaction = await plugin.purchaseProduct({
+        productIdentifier: UNLOCK_PRODUCT_ID,
+        productType: 'inapp',
+      });
+      if (transaction?.productIdentifier === UNLOCK_PRODUCT_ID) {
         settings.unlocked = true; save(); updateLockUI(); updateHome();
         els.unlockNote.textContent = '';
         toast('2級を解放しました。ありがとうございます！');
-      } else if (res.responseCode === 3) {
-        els.unlockNote.textContent = '';
       } else {
-        els.unlockNote.textContent = res.responseMessage || '購入できませんでした。時間をおいて再度お試しください。';
+        els.unlockNote.textContent = '購入を確認できませんでした。時間をおいて再度お試しください。';
       }
-    } catch {
-      els.unlockNote.textContent = '購入できませんでした。通信環境をご確認ください。';
+    } catch (error) {
+      const message = String(error?.message || error || '');
+      els.unlockNote.textContent = /cancel/i.test(message)
+        ? ''
+        : '購入できませんでした。通信環境をご確認ください。';
     } finally {
       els.purchaseButton.disabled = false;
     }
