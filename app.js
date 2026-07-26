@@ -20,6 +20,9 @@
   const DAY = 86400000;
   const UNLOCK_PRODUCT_ID = 'jp.allsunday1122.shiwakeswipe.unlock2kyu';
   const LOCKED_TRACKS = ['commercial', 'industrial', 'all'];
+  const SWIPE_COMMIT_DISTANCE = 36;
+  const SWIPE_FLICK_DISTANCE = 24;
+  const SWIPE_FLICK_TIME = 280;
 
   const els = new Proxy({}, { get: (cache, id) => (cache[id] ||= document.getElementById(id)) });
 
@@ -153,6 +156,7 @@
     game.locked = false;
     game.askedAt = performance.now();
     els.feedbackPanel.className = 'feedback-panel is-hidden';
+    els.feedbackCorrect.classList.add('is-hidden');
     els.questionCard.style.transform = '';
     els.questionCard.removeAttribute('data-direction');
     els.gradeBadge.textContent = TRACK_LABELS[q.track] || `${q.grade}級`;
@@ -221,11 +225,16 @@
     els.feedbackPanel.className = `feedback-panel ${correct ? 'is-correct' : 'is-wrong'}${quick ? ' quick-feedback' : ''}`;
     els.feedbackTitle.textContent = correct ? '正解' : '不正解';
     els.feedbackPoints.textContent = correct ? `+${points}` : '+0';
+    els.feedbackCorrect.textContent = `正解：${q.correctSide === 'debit' ? '借方 ←' : '貸方 →'}`;
+    els.feedbackCorrect.classList.toggle('is-hidden', correct);
     els.feedbackElement.textContent = q.element ? `${q.account}：${q.element}` : '';
     els.feedbackText.textContent = q.explanation;
     els.journalEntry.textContent = q.journal;
     els.nextButton.textContent = finishNow() ? '結果を見る' : '次の問題へ';
-    if (!quick) els.nextButton.focus({ preventScroll: true });
+    if (!quick) {
+      try { els.feedbackPanel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch {}
+      els.nextButton.focus({ preventScroll: true });
+    }
   }
 
   function finishNow() {
@@ -535,7 +544,7 @@
   /* -------------------------------------------------------------- スワイプ */
   function bindSwipe() {
     const card = els.questionCard;
-    let id = null, x0 = 0, y0 = 0, dx = 0, axis = null;
+    let id = null, x0 = 0, y0 = 0, dx = 0, axis = null, startedAt = 0;
 
     const reset = () => {
       id = null; dx = 0; axis = null;
@@ -545,7 +554,7 @@
     };
     card.addEventListener('pointerdown', e => {
       if (!game || game.locked) return;
-      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; axis = null;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; axis = null; startedAt = performance.now();
       card.classList.add('is-dragging');
     });
     card.addEventListener('pointermove', e => {
@@ -561,16 +570,18 @@
       e.preventDefault();
       dx = mx;
       card.style.transform = `translate3d(${dx}px,0,0) rotate(${Math.max(-12, Math.min(12, dx / 18))}deg)`;
-      if (Math.abs(dx) >= 24) card.dataset.direction = dx < 0 ? 'debit' : 'credit';
+      if (Math.abs(dx) >= SWIPE_FLICK_DISTANCE) card.dataset.direction = dx < 0 ? 'debit' : 'credit';
       else card.removeAttribute('data-direction');
     });
     const end = e => {
       if (id !== e.pointerId) return;
       const moved = dx, wasHorizontal = axis === 'x';
+      const quickFlick = performance.now() - startedAt <= SWIPE_FLICK_TIME
+        && Math.abs(moved) >= SWIPE_FLICK_DISTANCE;
       reset();
       if (!wasHorizontal) return;
-      if (moved <= -56) answer('debit');
-      else if (moved >= 56) answer('credit');
+      if (moved <= -SWIPE_COMMIT_DISTANCE || (quickFlick && moved < 0)) answer('debit');
+      else if (moved >= SWIPE_COMMIT_DISTANCE || (quickFlick && moved > 0)) answer('credit');
     };
     card.addEventListener('pointerup', end);
     card.addEventListener('pointercancel', end);
@@ -657,13 +668,24 @@
         els.unlockNote.textContent = '購入を確認できませんでした。時間をおいて再度お試しください。';
       }
     } catch (error) {
-      const message = String(error?.message || error || '');
-      els.unlockNote.textContent = /cancel/i.test(message)
-        ? ''
-        : '購入できませんでした。通信環境をご確認ください。';
+      els.unlockNote.textContent = purchaseErrorMessage(error);
     } finally {
       els.purchaseButton.disabled = false;
     }
+  }
+  function purchaseErrorMessage(error) {
+    const message = String(error?.message || error || '').trim();
+    console.error('App内課金エラー:', message || error);
+    if (/cancel|キャンセル/i.test(message)) return '';
+    if (/cannot find product|product not found|invalid product/i.test(message)) {
+      return 'App Storeで商品情報を取得できませんでした。商品設定を確認しています。';
+    }
+    if (/network|internet|connection|offline|通信|接続/i.test(message)) {
+      return 'App Storeに接続できませんでした。通信環境をご確認ください。';
+    }
+    return message
+      ? `購入できませんでした（${message.slice(0, 160)}）`
+      : '購入できませんでした。時間をおいて再度お試しください。';
   }
   async function restoreUnlock() {
     const plugin = purchasesPlugin();

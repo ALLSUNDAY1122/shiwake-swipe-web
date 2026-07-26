@@ -38,6 +38,17 @@
 #gameScreen .question-card{min-height:235px;padding:24px}
 
 /* --- フィードバック ---------------------------------------------------- */
+.feedback-panel.is-wrong{
+  border-width:2px;
+  box-shadow:0 12px 34px rgba(0,0,0,.28);
+  scroll-margin-top:calc(env(safe-area-inset-top) + 68px);
+  animation:wrongFeedbackIn .18s ease-out;
+}
+.feedback-panel.is-wrong #feedbackTitle{color:var(--danger);font-size:1.25rem}
+.feedback-correct{
+  display:block;margin:12px 0 2px;padding:12px 14px;border-radius:12px;
+  background:rgba(241,180,76,.13);color:var(--accent);font-size:1.1rem;
+}
 .feedback-element{margin:10px 0 0;color:var(--accent);font-weight:800;font-size:.9rem}
 .feedback-panel #feedbackText{margin:8px 0 12px;color:var(--muted)}
 .feedback-panel.is-wrong .journal-entry{border:1px solid rgba(239,111,111,.45)}
@@ -60,11 +71,16 @@
 .feedback-panel.quick-feedback #feedbackPoints{font-size:1.05rem;font-weight:900;color:var(--accent)}
 .feedback-panel.quick-feedback #feedbackText{margin:12px 0 0;line-height:1.5}
 .feedback-panel.quick-feedback #feedbackElement,
+.feedback-panel.quick-feedback #feedbackCorrect,
 .feedback-panel.quick-feedback #journalEntry,
 .feedback-panel.quick-feedback #nextButton{display:none!important}
 @keyframes quickFeedbackIn{
   from{opacity:0;transform:translate(-50%,-46%) scale(.9)}
   to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes wrongFeedbackIn{
+  from{opacity:0;transform:translateY(-8px)}
+  to{opacity:1;transform:translateY(0)}
 }
 
 /* --- 結果画面：間違えた問題の見直し ------------------------------------ */

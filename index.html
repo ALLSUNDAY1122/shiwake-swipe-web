@@ -93,6 +93,13 @@
           <div><small id="limitLabel">ライフ</small><strong id="limitValue">♥♥♥</strong><span id="limitUnit"></span></div>
         </div>
         <div class="progress-track" aria-hidden="true"><span id="progressBar"></span></div>
+        <div id="feedbackPanel" class="feedback-panel is-hidden" aria-live="assertive">
+          <div><strong id="feedbackTitle">正解</strong><span id="feedbackPoints">+100</span></div>
+          <strong id="feedbackCorrect" class="feedback-correct is-hidden">正解：借方 ←</strong>
+          <p id="feedbackElement" class="feedback-element"></p>
+          <p id="feedbackText"></p><p id="journalEntry" class="journal-entry"></p>
+          <button id="nextButton" type="button">次の問題へ</button>
+        </div>
         <div class="transaction-panel">
           <div class="transaction-meta"><span id="gradeBadge" class="badge">3級</span><span id="categoryBadge" class="badge badge-muted">現金預金</span><span id="compoundBadge" class="badge badge-compound is-hidden">複合仕訳</span></div>
           <p id="transactionText">問題を準備しています。</p>
@@ -106,12 +113,6 @@
         <div class="answer-buttons">
           <button id="debitButton" class="answer-button debit" type="button"><span>←</span><strong>借方</strong><small>左スワイプ</small></button>
           <button id="creditButton" class="answer-button credit" type="button"><strong>貸方</strong><span>→</span><small>右スワイプ</small></button>
-        </div>
-        <div id="feedbackPanel" class="feedback-panel is-hidden" aria-live="assertive">
-          <div><strong id="feedbackTitle">正解</strong><span id="feedbackPoints">+100</span></div>
-          <p id="feedbackElement" class="feedback-element"></p>
-          <p id="feedbackText"></p><p id="journalEntry" class="journal-entry"></p>
-          <button id="nextButton" type="button">次の問題へ</button>
         </div>
       </section>
 
