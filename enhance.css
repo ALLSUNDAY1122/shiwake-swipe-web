@@ -1,0 +1,101 @@
+/* enhance.css — styles.css の上に重ねる調整レイヤー（旧 tempo-fix.css の置き換え） */
+
+/* --- ヘッダーをコンパクトに ------------------------------------------- */
+.topbar{grid-template-columns:40px minmax(0,1fr) 40px;min-height:56px;padding:8px 0 10px;gap:8px}
+.topbar>div{min-width:0}
+.topbar .eyebrow{font-size:.58rem;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar h1{margin:1px 0 0;font-size:1.05rem;line-height:1.15;white-space:nowrap}
+.icon-button{width:40px;height:40px}
+
+/* --- 学習状況は4項目なので2×2に（3列のままだと4つ目が浮く） ----------- */
+.hero-stats{grid-template-columns:repeat(2,1fr);gap:14px 0}
+.hero-stats div + div{border-left:0}
+.hero-stats div:nth-child(even){border-left:1px solid var(--border)}
+@media (min-width:680px){
+  .hero-stats{grid-template-columns:1fr 1fr;gap:0}
+  .hero-stats div:nth-child(even){border-left:1px solid var(--border)}
+  .hero-stats div:nth-child(n+3){border-top:1px solid var(--border)}
+}
+
+/* --- 「今日の復習」カードを目立たせる --------------------------------- */
+#reviewCard .mode-icon b{font-size:1.15rem;font-style:normal}
+.mode-card.is-recommended{border-color:var(--accent);background:linear-gradient(180deg,rgba(241,180,76,.10),var(--panel))}
+.mode-card.is-recommended .mode-icon{background:var(--accent);color:#201500}
+
+/* --- 複合仕訳バッジ（3つ目のバッジが増えるので折り返しを許可） ----------- */
+.transaction-meta{flex-wrap:wrap}
+.badge-compound{background:rgba(232,120,120,.14);color:var(--credit)}
+
+/* --- 複数行の仕訳（複合仕訳）を改行して表示 ---------------------------- */
+.journal-entry,.review-journal{white-space:pre-line}
+
+/* --- 出題画面の間延びを抑える ----------------------------------------- */
+#gameScreen{gap:12px}
+#gameScreen .transaction-panel{min-height:auto;padding:14px 16px}
+#gameScreen .transaction-meta{margin-bottom:9px}
+#gameScreen .transaction-panel>p{font-size:.98rem;line-height:1.55}
+#gameScreen .swipe-stage{min-height:255px}
+#gameScreen .question-card{min-height:235px;padding:24px}
+
+/* --- フィードバック ---------------------------------------------------- */
+.feedback-element{margin:10px 0 0;color:var(--accent);font-weight:800;font-size:.9rem}
+.feedback-panel #feedbackText{margin:8px 0 12px;color:var(--muted)}
+.feedback-panel.is-wrong .journal-entry{border:1px solid rgba(239,111,111,.45)}
+.feedback-panel.is-wrong #nextButton{margin-top:14px}
+
+/* 正解のときだけ中央にフラッシュ表示して自動で次へ。
+   不正解のときはこのクラスが付かず、解説と仕訳を読んでからタップで進む。 */
+.feedback-panel.quick-feedback{
+  position:fixed;z-index:100;left:50%;top:50%;width:min(88vw,420px);
+  transform:translate(-50%,-50%) scale(.96);padding:24px;text-align:center;
+  border-width:2px;box-shadow:0 24px 90px rgba(0,0,0,.72);
+  animation:quickFeedbackIn .16s ease-out forwards;pointer-events:none;
+}
+.feedback-panel.quick-feedback::before{
+  content:'';position:fixed;inset:-100vh -100vw;z-index:-1;
+  background:rgba(7,9,13,.5);backdrop-filter:blur(3px);
+}
+.feedback-panel.quick-feedback>div{justify-content:center;align-items:baseline;gap:12px}
+.feedback-panel.quick-feedback #feedbackTitle{font-size:2rem;font-weight:950;color:var(--success)}
+.feedback-panel.quick-feedback #feedbackPoints{font-size:1.05rem;font-weight:900;color:var(--accent)}
+.feedback-panel.quick-feedback #feedbackText{margin:12px 0 0;line-height:1.5}
+.feedback-panel.quick-feedback #feedbackElement,
+.feedback-panel.quick-feedback #journalEntry,
+.feedback-panel.quick-feedback #nextButton{display:none!important}
+@keyframes quickFeedbackIn{
+  from{opacity:0;transform:translate(-50%,-46%) scale(.9)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+
+/* --- 結果画面：間違えた問題の見直し ------------------------------------ */
+.result-next{margin:14px 0 0;color:var(--accent);font-size:.85rem;font-weight:800}
+.review-list{display:grid;gap:10px}
+.review-row{display:grid;gap:6px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2)}
+.review-row p{margin:0;line-height:1.55}
+.review-transaction{font-size:.88rem;color:var(--muted)}
+.review-answer{font-size:.95rem}
+.review-answer .debit{color:var(--debit)}
+.review-answer .credit{color:var(--credit)}
+.review-journal{padding:8px 10px;border-radius:10px;background:var(--bg);font-weight:800;font-size:.88rem}
+
+/* --- 試験日パネル ------------------------------------------------------- */
+.exam-panel{padding:18px;border:1px solid var(--border);background:rgba(25,28,36,.92);border-radius:var(--radius)}
+.exam-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.exam-row strong{font-size:1.05rem}
+.exam-row input[type="date"]{padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:inherit}
+.exam-note{margin:10px 0 0;color:var(--muted);font-size:.82rem}
+#reminderToggle[aria-pressed="false"]{opacity:.55}
+
+/* --- 2級アンロックパネル ------------------------------------------------- */
+.unlock-panel{padding:18px;border:1px solid rgba(241,180,76,.4);background:linear-gradient(180deg,rgba(241,180,76,.08),var(--panel));border-radius:var(--radius)}
+.unlock-panel p{margin:10px 0;color:var(--muted);line-height:1.6}
+.unlock-panel #unlockPrice{color:var(--accent);font-weight:900}
+.unlock-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.grade-button.is-locked{opacity:.6}
+
+@media (max-width:420px){
+  .app-shell{padding-left:12px;padding-right:12px}
+  .topbar{grid-template-columns:38px minmax(0,1fr) 38px}
+  .icon-button{width:38px;height:38px}
+  .topbar h1{font-size:1rem}
+}

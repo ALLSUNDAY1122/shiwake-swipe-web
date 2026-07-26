@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171a21">
+  <meta name="description" content="日商簿記3級・2級商業簿記・工業簿記の借方／貸方をスワイプで反復練習するゲーム型学習アプリ。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="仕訳スワイプ">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="enhance.css?v=9">
+  <title>仕訳スワイプ｜簿記3級・2級</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button id="backButton" class="icon-button is-hidden" type="button" aria-label="ホームに戻る">←</button>
+      <div><p class="eyebrow">日商簿記 3級・2級</p><h1>仕訳スワイプ</h1></div>
+      <button id="soundButton" class="icon-button" type="button" aria-label="効果音のオン・オフ" aria-pressed="true">♪</button>
+    </header>
+
+    <main>
+      <section id="homeScreen" class="screen" aria-labelledby="homeTitle">
+        <div class="hero-panel">
+          <div>
+            <p class="hero-kicker">借方は左、貸方は右。</p>
+            <h2 id="homeTitle">考える前に、手が動く。</h2>
+            <p>取引と勘定科目を見て、置く側へスワイプ。短時間の反復で判断速度を鍛えます。</p>
+          </div>
+          <div class="hero-stats" aria-label="学習状況">
+            <div><span id="totalAnswers">0</span><small>総回答</small></div>
+            <div><span id="accuracyRate">—</span><small>正答率</small></div>
+            <div><span id="bestCombo">0</span><small>最高連続</small></div>
+            <div><span id="streakDays">0</span><small>連続学習日</small></div>
+          </div>
+        </div>
+
+        <section class="exam-panel" aria-labelledby="examTitle">
+          <div class="section-heading">
+            <h2 id="examTitle">試験日</h2>
+            <button id="reminderToggle" class="text-button" type="button" aria-pressed="true">リマインダー: ON</button>
+          </div>
+          <div class="exam-row">
+            <strong id="examCountdown">試験日を設定してください</strong>
+            <input id="examDateInput" type="date" aria-label="試験日を設定">
+          </div>
+          <p id="examNote" class="exam-note"></p>
+        </section>
+
+        <section id="unlockPanel" class="unlock-panel" aria-labelledby="unlockTitle">
+          <div class="section-heading"><h2 id="unlockTitle">2級を解放</h2></div>
+          <p>2級（商業簿記・工業簿記）の全問題と全モードを、買い切り<strong id="unlockPrice">¥480</strong>で永久に使えるようになります。</p>
+          <div class="unlock-actions">
+            <button id="purchaseButton" class="primary-button" type="button">2級を解放する</button>
+            <button id="restoreButton" class="text-button" type="button">購入を復元</button>
+          </div>
+          <p id="unlockNote" class="exam-note"></p>
+        </section>
+
+        <section class="control-panel" aria-labelledby="gradeTitle">
+          <div class="section-heading"><h2 id="gradeTitle">出題範囲</h2><span id="questionCountBadge" class="badge">読込中</span></div>
+          <div class="segmented-control" role="group" aria-label="出題範囲を選択">
+            <button class="grade-button is-active" type="button" data-grade="grade3">3級</button>
+            <button class="grade-button" type="button" data-grade="commercial">2級 商業</button>
+            <button class="grade-button" type="button" data-grade="industrial">2級 工業</button>
+            <button class="grade-button" type="button" data-grade="all">全範囲</button>
+          </div>
+        </section>
+
+        <section class="mode-grid" aria-label="ゲームモード">
+          <button id="reviewCard" class="mode-card" type="button" data-mode="review"><span class="mode-icon" aria-hidden="true"><b id="dueCount">0</b></span><span class="mode-copy"><strong>今日の復習</strong><small>忘れかけのカードを間隔をあけて出題。まずはここから。</small></span><span aria-hidden="true">›</span></button>
+          <button class="mode-card" type="button" data-mode="score"><span class="mode-icon" aria-hidden="true">∞</span><span class="mode-copy"><strong>スコアアタック</strong><small>3回ミスするまで。連続正解で倍率アップ。</small></span><span aria-hidden="true">›</span></button>
+          <button class="mode-card" type="button" data-mode="time"><span class="mode-icon" aria-hidden="true">60</span><span class="mode-copy"><strong>タイムアタック</strong><small>60秒で何問正解できるかに挑戦。</small></span><span aria-hidden="true">›</span></button>
+          <button class="mode-card" type="button" data-mode="weak"><span class="mode-icon" aria-hidden="true">△</span><span class="mode-copy"><strong>苦手出題</strong><small>誤答率が高い論点を優先して10問。</small></span><span aria-hidden="true">›</span></button>
+          <button class="mode-card" type="button" data-mode="daily"><span class="mode-icon" aria-hidden="true">10</span><span class="mode-copy"><strong>デイリー10問</strong><small>毎日同じセット。学習の習慣化に。</small></span><span aria-hidden="true">›</span></button>
+          <button class="mode-card" type="button" data-mode="unseen"><span class="mode-icon" aria-hidden="true">NEW</span><span class="mode-copy"><strong>未出題</strong><small>まだ一度も回答していないカードだけを出題。</small></span><span aria-hidden="true">›</span></button>
+        </section>
+
+        <section class="weak-panel" aria-labelledby="weakTitle">
+          <div class="section-heading"><h2 id="weakTitle">苦手論点</h2><button id="resetStatsButton" class="text-button" type="button">記録をリセット</button></div>
+          <div id="weakCategoryList" class="weak-list"><p class="empty-message">回答すると論点別の正答率が表示されます。</p></div>
+        </section>
+      </section>
+
+      <section id="gameScreen" class="screen is-hidden" aria-labelledby="gameModeTitle">
+        <div class="game-status">
+          <div><small id="gameModeTitle">スコアアタック</small><strong id="scoreValue">0</strong><span>点</span></div>
+          <div><small>コンボ</small><strong id="comboValue">0</strong><span>連続</span></div>
+          <div><small id="limitLabel">ライフ</small><strong id="limitValue">♥♥♥</strong><span id="limitUnit"></span></div>
+        </div>
+        <div class="progress-track" aria-hidden="true"><span id="progressBar"></span></div>
+        <div class="transaction-panel">
+          <div class="transaction-meta"><span id="gradeBadge" class="badge">3級</span><span id="categoryBadge" class="badge badge-muted">現金預金</span><span id="compoundBadge" class="badge badge-compound is-hidden">複合仕訳</span></div>
+          <p id="transactionText">問題を準備しています。</p>
+        </div>
+        <div id="swipeStage" class="swipe-stage">
+          <article id="questionCard" class="question-card" aria-live="polite">
+            <p>この勘定科目を置く側は？</p><strong id="accountText">現金</strong>
+            <div class="card-hints"><span>← 借方</span><span>貸方 →</span></div>
+          </article>
+        </div>
+        <div class="answer-buttons">
+          <button id="debitButton" class="answer-button debit" type="button"><span>←</span><strong>借方</strong><small>左スワイプ</small></button>
+          <button id="creditButton" class="answer-button credit" type="button"><strong>貸方</strong><span>→</span><small>右スワイプ</small></button>
+        </div>
+        <div id="feedbackPanel" class="feedback-panel is-hidden" aria-live="assertive">
+          <div><strong id="feedbackTitle">正解</strong><span id="feedbackPoints">+100</span></div>
+          <p id="feedbackElement" class="feedback-element"></p>
+          <p id="feedbackText"></p><p id="journalEntry" class="journal-entry"></p>
+          <button id="nextButton" type="button">次の問題へ</button>
+        </div>
+      </section>
+
+      <section id="resultScreen" class="screen is-hidden" aria-labelledby="resultTitle">
+        <div class="result-panel">
+          <p id="resultLabel" class="eyebrow">RESULT</p><h2 id="resultTitle">トレーニング終了</h2><strong id="finalScore">0</strong><span>点</span>
+          <div class="result-stats"><div><strong id="correctCount">0</strong><small>正解</small></div><div><strong id="resultAccuracy">0%</strong><small>正答率</small></div><div><strong id="resultBestCombo">0</strong><small>最大連続</small></div></div>
+          <p id="resultMessage"></p>
+          <p id="resultNext" class="result-next"></p>
+        </div>
+        <section id="reviewSection" class="weak-panel is-hidden" aria-labelledby="reviewTitle">
+          <div class="section-heading"><h2 id="reviewTitle">間違えた問題の見直し</h2></div>
+          <div id="reviewList" class="review-list"></div>
+        </section>
+        <div class="result-actions">
+          <button id="mistakeButton" class="primary-button is-hidden" type="button">間違えた問題だけもう一度</button>
+          <button id="retryButton" class="secondary-button" type="button">同じモードでもう一度</button>
+          <button id="homeButton" class="secondary-button" type="button">ホームへ戻る</button>
+        </div>
+      </section>
+    </main>
+
+    <footer><a href="privacy.html">プライバシー</a><a href="support.html">サポート</a><span>v1.0.0</span></footer>
+  </div>
+  <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+  <script src="app.js?v=9" defer></script>
+</body>
+</html>
