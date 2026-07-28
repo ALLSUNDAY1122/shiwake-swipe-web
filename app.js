@@ -11,7 +11,8 @@
     score: { label: 'スコアアタック' },
     time: { label: 'タイムアタック' },
     weak: { label: '苦手出題' },
-    daily: { label: 'デイリー10問' },
+    random: { label: 'ランダム10問' },
+    complete: { label: '全問出題' },
     unseen: { label: '未出題' },
   };
   const TRACK_LABELS = { grade3: '3級', commercial: '2級 商業', industrial: '2級 工業', all: '全範囲' };
@@ -78,15 +79,6 @@
     }
     return out;
   }
-  function seeded(seed) {
-    let v = seed >>> 0;
-    return () => {
-      v += 0x6D2B79F5; let t = v;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
   const escapeHtml = v => String(v).replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
   const record = id => stats.questions[id];
   const pool = () => (selectedTrack === 'all' ? allQuestions : allQuestions.filter(q => q.track === selectedTrack));
@@ -103,10 +95,8 @@
   /* ------------------------------------------------------------ 出題キュー */
   function buildQueue(mode) {
     const cards = pool();
-    if (mode === 'daily') {
-      const seed = [...`${todayKey()}-${selectedTrack}`].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 2166136261);
-      return shuffle(cards, seeded(seed)).slice(0, 10);
-    }
+    if (mode === 'random') return shuffle(cards).slice(0, 10);
+    if (mode === 'complete') return shuffle(cards);
     if (mode === 'unseen') return shuffle(cards.filter(q => !record(q.id)?.attempts));
     if (mode === 'review') {
       return dueCards().sort((a, b) => (record(a.id).due || 0) - (record(b.id).due || 0)).slice(0, 20);
@@ -133,6 +123,7 @@
       mode, queue, index: 0, score: 0, combo: 0, bestCombo: 0, correct: 0, answered: 0,
       lives: 3, endsAt: 0, locked: false, askedAt: 0, timerId: null, mistakes: [], requeued: new Set(),
       endless: mode === 'score' || mode === 'time',
+      requeueMistakes: mode !== 'random' && mode !== 'complete',
     };
     showScreen('game');
     els.gameModeTitle.textContent = MODES[mode].label;
@@ -199,7 +190,7 @@
       game.mistakes.push(q);
       if (game.mode === 'score') game.lives--;
       // 間違えたカードは同じセッション内でもう一度出す（1枚につき1回だけ＝終わらなくならない）
-      if (game.queue.length > 3 && !game.requeued.has(q.id)) {
+      if (game.requeueMistakes && game.queue.length > 3 && !game.requeued.has(q.id)) {
         game.requeued.add(q.id);
         game.queue.splice(Math.min(game.index + 4, game.queue.length), 0, q);
       }
@@ -335,7 +326,7 @@
     game = {
       mode: 'weak', queue: shuffle(queue), index: 0, score: 0, combo: 0, bestCombo: 0,
       correct: 0, answered: 0, lives: 3, endsAt: 0, locked: false, askedAt: 0,
-      timerId: null, mistakes: [], requeued: new Set(), endless: false,
+      timerId: null, mistakes: [], requeued: new Set(), endless: false, requeueMistakes: true,
     };
     showScreen('game');
     els.gameModeTitle.textContent = '間違えた問題';
